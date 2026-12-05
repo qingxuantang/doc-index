@@ -374,6 +374,30 @@ def _render_ledger_row(cells):
     return "| " + " | ".join(cells) + " |"
 
 
+def _coalesce_overwide_row(cells):
+    """Repair a ledger row that over-split because its free-text Title column
+    holds an unescaped literal '|'.
+
+    A ledger row is: # | Date | Title | Status | Approved | Landed | Detail.
+    Only Title is free text, so a stray pipe lands there and pushes the cell
+    count above 7. The head (#, Date) and tail (Status, Approved, Landed,
+    Detail) are fixed-width, so everything between them is rejoined back into
+    Title. Guarded by the Detail cell still referencing a proposal, so a
+    genuinely foreign / misshapen table is never "repaired". Returns a 7-cell
+    list, or None to leave the row to the caller's default handling.
+
+    _split_ledger_row does a naive split('|') that ignores markdown '\\|'
+    escaping, so tolerating the pipe here (rather than escaping it) is what
+    keeps the row stable: re-parsing a rewritten over-wide row coalesces to the
+    same 7 cells, so sync_ledger stays idempotent.
+    """
+    if not cells or len(cells) <= 7:
+        return None
+    if "PROPOSAL_" not in (cells[-1] or ""):
+        return None
+    return cells[:2] + ["|".join(cells[2:-4])] + cells[-4:]
+
+
 def _find_ledger_table(text):
     """Locate the Proposal Ledger table under LEDGER_HEADING.
 
@@ -404,16 +428,19 @@ def _find_ledger_table(text):
         span_end = i
         if cells and all(c and set(c) <= set("-: ") for c in cells):
             sep_line = i                       # separator row (|---|---|...)
-        elif cells and len(cells) == 7:
-            num = cells[0]
-            rows.append({
-                "cells": cells, "line": i,
-                "num": int(num) if num.isdigit() else None,
-                "title": cells[2], "status": cells[3].strip().lower(),
-                "approved": cells[4], "landed": cells[5], "detail": cells[6],
-            })
         else:
-            break                              # unexpected width -> stop, don't touch
+            if cells and len(cells) > 7:       # stray '|' in Title -> repair, don't drop
+                cells = _coalesce_overwide_row(cells) or cells
+            if cells and len(cells) == 7:
+                num = cells[0]
+                rows.append({
+                    "cells": cells, "line": i,
+                    "num": int(num) if num.isdigit() else None,
+                    "title": cells[2], "status": cells[3].strip().lower(),
+                    "approved": cells[4], "landed": cells[5], "detail": cells[6],
+                })
+            else:
+                break                          # unexpected width -> stop, don't touch
         i += 1
     return {"found": True, "header_line": header_line, "sep_line": sep_line,
             "span_end": span_end, "rows": rows}

@@ -76,6 +76,7 @@ Every change lands here before it is built. Active detail files live in
 | 2 | 2026-09-27 | design_doc.publish — auto-push design doc + proposals to the project's git repo | implemented | maintainer | 2026-09-27 | `docs/90-archive/PROPOSAL_git-publish-design-docs.md` |
 | 3 | 2026-10-27 | serve.mode — local / internal-network serving as a first-class option | implemented | maintainer | 2026-10-27 | `docs/90-archive/PROPOSAL_local-serve-mode.md` |
 | 4 | 2026-10-31 | Foreground the human-in-the-loop proposal ledger as doc-index's core value | implemented | maintainer | 2026-10-31 | `docs/90-archive/PROPOSAL_core-value-human-in-the-loop.md` |
+| 5 | 2026-12-05 | Ledger parser robust to a stray pipe in a Title cell | implemented | maintainer | 2026-12-05 | `docs/90-archive/PROPOSAL_ledger-row-robust-to-stray-pipe.md` |
 
 <!--
 Status values (in order):
