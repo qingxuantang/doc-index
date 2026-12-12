@@ -19,6 +19,21 @@ Generate a human-friendly PWA document index for any project repo — where ever
 
 > **This is a Claude Code skill.** Drop the repo into `~/.claude/skills/doc-index/` and Claude Code will auto-invoke it whenever you say "更新索引", "refresh doc index", or "set up doc index for X project". Or use the underlying scripts as a plain Python CLI — no Claude Code required.
 
+> **Warning — sync mirrors documents to a git host.** If you enable
+> `sync`, first run `python3 scripts/sync.py <config.yaml> --dry-run` and
+> review the full file list before the first push; sensitive projects
+> need an explicit `repo.ignore` review. The hard exclusion
+> (`doc-index.yaml`, `.env*`, `*.htpasswd`, names containing
+> `secret`/`credential`/`token`) is permanent and cannot be turned off.
+> Keep `sync.remote_url` clean — tokens belong in
+> `$DOC_INDEX_GIT_TOKEN`, `~/.config/doc-index/git-token` (0600), or a
+> credential helper, never embedded in the yaml.
+>
+> **E-ink bookshelf (experimental):** `reader/build_epubs.py` turns a
+> sync mirror into one EPUB per project for offline reading on an
+> Android e-ink reader. See [`reader/README.md`](./reader/README.md)
+> and the runbook [`docs/eink-reader.md`](./docs/eink-reader.md).
+
 ## Install as a Claude Code skill
 
 ```bash
