@@ -1,0 +1,2 @@
+markdown>=3.4
+EbookLib>=0.18
