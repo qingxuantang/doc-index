@@ -78,6 +78,7 @@ Every change lands here before it is built. Active detail files live in
 | 4 | 2026-10-31 | Foreground the human-in-the-loop proposal ledger as doc-index's core value | implemented | maintainer | 2026-10-31 | `docs/90-archive/PROPOSAL_core-value-human-in-the-loop.md` |
 | 5 | 2026-12-05 | Ledger parser robust to a stray pipe in a Title cell | implemented | maintainer | 2026-12-05 | `docs/90-archive/PROPOSAL_ledger-row-robust-to-stray-pipe.md` |
 | 6 | 2026-12-12 | E-ink reader integration — sync hardening upstream, EPUB builder as contrib, ops runbook as docs | implemented | maintainer | 2026-12-12 | [PROPOSAL](90-archive/PROPOSAL_eink-reader-integration.md) |
+| 7 | 2026-12-14 | EPUB table of contents missing in most books — nav.xhtml silently dropped when any chapter contains an HTML comment | implemented | maintainer | 2026-12-14 | [PROPOSAL](90-archive/PROPOSAL_epub-toc-nav-missing.md) |
 
 <!--
 Status values (in order):

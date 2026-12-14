@@ -218,6 +218,44 @@ def copy_attachments(proj: Path, files):
     return copied, total, skipped
 
 
+
+def verify_epub(path, expected_toc_entries):
+    """Post-write gate (proposal #7): never publish a partial book.
+
+    ebooklib can silently drop nav.xhtml (HTML-comment crash in its
+    page-list scan) while the OPF still declares it. Check the zip
+    actually contains nav + ncx, every manifest href resolves, and
+    the nav link count matches the TOC we built. Raises RuntimeError
+    on any mismatch; caller keeps the previous book.
+    """
+    import zipfile
+    import xml.etree.ElementTree as ET
+    with zipfile.ZipFile(path) as z:
+        names = set(z.namelist())
+        opf = next((n for n in names if n.endswith(".opf")), None)
+        if not opf:
+            raise RuntimeError("verify: no .opf in epub")
+        base = opf.rsplit("/", 1)[0] + "/" if "/" in opf else ""
+        root = ET.fromstring(z.read(opf))
+        hrefs = [el.get("href") for el in root.iter()
+                 if el.tag.endswith("}item") and el.get("href")]
+        missing = [h for h in hrefs
+                   if base + urllib.parse.unquote(h) not in names]
+        if missing:
+            raise RuntimeError(f"verify: manifest hrefs missing: {missing[:5]}")
+        nav = base + "nav.xhtml"
+        ncx = base + "toc.ncx"
+        for req in (nav, ncx):
+            if req not in names:
+                raise RuntimeError(f"verify: {req} missing from epub")
+        nav_root = ET.fromstring(z.read(nav))
+        links = [el for el in nav_root.iter() if el.tag.endswith("}a")
+                 and (el.get("href") or "").split("#")[0].endswith(".xhtml")]
+        if len(links) != expected_toc_entries:
+            raise RuntimeError(
+                f"verify: nav links {len(links)} != toc {expected_toc_entries}")
+        ET.fromstring(z.read(ncx))  # ncx must parse
+
 def build_epub(proj: Path, mds, attachments, last_sync, dates):
     name = proj.name
     mf = proj / "_manifest.json"
@@ -345,7 +383,18 @@ def build_epub(proj: Path, mds, attachments, last_sync, dates):
     book.add_item(epub.EpubNav())
     book.spine = ["nav"] + chapters
     tmp = OUT / f".tmp-{proj.name}.epub"
-    epub.write_epub(str(tmp), book)
+    try:
+        # epub3_pages=False: we emit no pagebreak markers, and ebooklib's
+        # page-list scan crashes on HTML comments, silently dropping
+        # nav.xhtml (proposal #7). raise + verify so a partial book is
+        # never published over the previous good one.
+        epub.write_epub(str(tmp), book,
+                        options={"epub3_pages": False,
+                                 "raise_exceptions": True})
+        verify_epub(tmp, len(toc))
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
     out = OUT / f"{proj.name}.epub"
     os.replace(tmp, out)
     return name, out.stat().st_size, skipped_imgs

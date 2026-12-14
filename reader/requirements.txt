@@ -1,2 +1,4 @@
 markdown>=3.4
 EbookLib>=0.18
+# NOTE: ebooklib page-list scan crashes on HTML comments (drops nav.xhtml);
+# builder passes epub3_pages=False + verify gate, see proposal #7.
